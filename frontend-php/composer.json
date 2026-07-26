@@ -1,0 +1,19 @@
+{
+  "name": "ueba/frontend-php",
+  "description": "Mini UEBA product UI (php-web BFF over python-api).",
+  "type": "project",
+  "require": {
+    "php": ">=8.1",
+    "ext-curl": "*",
+    "ext-json": "*"
+  },
+  "autoload": {
+    "psr-4": { "App\\": "src/" }
+  },
+  "config": {
+    "optimize-autoloader": true
+  },
+  "scripts": {
+    "serve": "php -S 0.0.0.0:8080 -t public"
+  }
+}

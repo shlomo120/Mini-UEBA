@@ -1,0 +1,192 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://ueba.internal/schemas/canonical-event.schema.v2.json",
+  "title": "CanonicalEvent",
+  "version": "2.0",
+  "description": "Phase 2A canonical event contract. Normalized event shape written to ClickHouse (ueba.normalized_events) by every source (file import, webhook, syslog, SNMP, Windows/WEC, future agent-based Sysmon). Supersedes canonical-event.schema.json (v1) — see docs/phase-2a-contract-notes.md §A for rationale and docs/legacy-parity-mapping.md for the exact old-field -> new-field table. All v1 field meanings are preserved; nothing that existed in v1 changed meaning in v2, fields were only added, split, or given a more precise name alongside a documented alias.",
+  "type": "object",
+  "required": [
+    "schema_version", "event_uid", "tenant_id",
+    "source_type", "source_subtype", "vendor", "product",
+    "event_time", "ingest_time", "severity",
+    "parser_name", "parser_version",
+    "raw_event", "normalized_json",
+    "entity_keys", "correlation_keys"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "2.0",
+      "description": "Contract version this row/payload was produced against. Present on every event so a mixed-version window (during rollout) can still be read correctly by consumers that check this field first."
+    },
+    "event_uid": {
+      "type": "string",
+      "description": "Globally unique id for this normalized event (ULID/UUID). Join key for detection_evidence, detection_evidence_by_event, and correlation_edges. Unchanged from v1."
+    },
+    "tenant_id": { "type": "string" },
+
+    "source_type": {
+      "type": "string",
+      "enum": ["file_import", "webhook", "syslog", "snmp", "windows_wec", "agent"],
+      "description": "The INGESTION CHANNEL — how this event physically arrived. Closed enum on purpose: a new value here means a new collector was built (an architectural event), which is rare and deliberate. Renamed from v1's 'file_upload' to 'file_import' to also cover non-upload file ingestion (e.g. a connector polling a drop folder) without implying a browser upload. 'windows_wec' covers live Windows Event Forwarding; a Windows EVTX file dropped in for one-time analysis is still 'file_import' with source_subtype describing it as Windows Security data — see source_subtype below for why this split exists."
+    },
+    "source_subtype": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "The SEMANTIC LOG KIND within that channel — an open, growing vocabulary (unlike source_type). Examples: 'windows_security_evtx', 'windows_powershell_clixml', 'windows_sysmon_operational', 'syslog_rfc5424', 'syslog_rfc3164', 'snmp_trap_v2c', 'webhook_generic', 'mft_csv', 'registry_export_json'. This is what resolves the v1 complaint that source_type couldn't distinguish 'a Windows Security export' from 'a Windows PowerShell export' from 'a future MFT export' — all of which might arrive via the same source_type='file_import' channel. Distinct from parser_name: source_subtype is a stable semantic label (what kind of log this is), parser_name is an implementation identifier (which code parsed it) that can change independently (e.g. a rewritten parser, same subtype)."
+    },
+    "vendor": {
+      "type": "string",
+      "description": "Origin vendor of the log-producing product, e.g. 'microsoft', 'cisco', 'generic'. Use 'generic' rather than null/omission for unbranded or unknown sources so downstream grouping never has to special-case a missing vendor."
+    },
+    "product": {
+      "type": "string",
+      "description": "The specific product/log source, e.g. 'windows_security', 'windows_powershell', 'windows_sysmon', 'ios_syslog', 'generic_snmp_trap', 'generic_webhook'."
+    },
+
+    "event_time": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the event occurred at the source. Unchanged from v1 (was the old tool's `time`/`timeStr`)."
+    },
+    "ingest_time": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the platform finished normalizing this event. Unchanged from v1."
+    },
+    "source_received_time": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "NEW in v2. When the collector/connector first received the raw payload, distinct from event_time (when it happened) and ingest_time (when normalization finished). Lets ingestion lag and parsing lag be measured separately, which matters once live sources (syslog/SNMP/WEC) replace one-shot file upload as the dominant path. Null for file imports of historical data where 'received' has no meaningful moment distinct from ingest."
+    },
+
+    "severity": {
+      "type": "string",
+      "enum": ["info", "low", "medium", "high", "critical"],
+      "description": "Lowercase, matching the current tool's EVENT_DICTIONARY convention. NOTE: alert.schema.v2.json severities are capitalized ('Critical', not 'critical') — that is not an inconsistency to 'fix'; the current tool itself uses lowercase for event severities and capitalized for alert severities, and parity testing depends on preserving that exact distinction. See docs/legacy-parity-mapping.md."
+    },
+    "category": {
+      "type": ["string", "null"],
+      "description": "Analyst-facing category for the current tool's filter pills, e.g. 'Authentication', 'Account Management', 'Process Execution'. Independent of source_type/source_subtype/vendor/product — this is an investigative grouping, not a source-taxonomy one."
+    },
+    "title": { "type": ["string", "null"], "description": "Short human title, e.g. 'Failed Logon'." },
+    "message": { "type": ["string", "null"], "description": "Full human-readable message/description." },
+
+    "host": {
+      "type": ["string", "null"],
+      "description": "Legacy alias: 'computer'. The hostname/computer this event is about."
+    },
+    "user": {
+      "type": ["string", "null"],
+      "description": "The acting/subject user. Legacy alias: 'user' (unchanged name, listed here for completeness)."
+    },
+    "target_user": {
+      "type": ["string", "null"],
+      "description": "NEW first-class field (was buried inside v1's normalized_json). The account being acted UPON, distinct from `user` (the actor) — e.g. for EventID 4720 (account created) or 4732 (added to group), `user` is who performed the action and `target_user` is the account affected. Legacy alias: 'targetUser'. Promoting this out of the JSON blob makes it filterable/correlatable like any other entity field."
+    },
+    "src_ip": { "type": ["string", "null"], "description": "Legacy alias: 'ip'." },
+    "dst_ip": { "type": ["string", "null"] },
+
+    "event_id": {
+      "type": ["string", "null"],
+      "description": "Generic source-native event code as a string, works across vendors (e.g. Windows '4625', a syslog facility.severity code, an SNMP trap OID suffix). Not necessarily numeric — see windows_event_id for the typed numeric case."
+    },
+    "windows_event_id": {
+      "type": ["integer", "null"],
+      "description": "NEW in v2. Typed numeric Windows EventID (4624, 4625, ...), kept separate from the generic string `event_id` for two reasons: (1) parity — the current tool's entire EVENT_DICTIONARY and rule engine (A1-R1) key off numeric comparisons against this exact value, so keeping it typed avoids parsing `event_id` back to an int everywhere detection logic runs; (2) forward-compatibility — non-Windows sources simply leave this null while still populating the generic `event_id`."
+    },
+    "channel": {
+      "type": ["string", "null"],
+      "description": "Windows log channel, e.g. 'Security', 'Microsoft-Windows-PowerShell/Operational'. Unchanged from v1/the current tool's `channel`."
+    },
+    "provider": {
+      "type": ["string", "null"],
+      "description": "NEW in v2. The Event Provider / syslog facility name / SNMP enterprise name — 'who logged this' at the OS/product level, distinct from vendor/product which classify the source system as a whole. Needed for Sysmon (provider = 'Microsoft-Windows-Sysmon') and for distinguishing multiple providers that can write to the same channel."
+    },
+    "process_name": {
+      "type": ["string", "null"],
+      "description": "NEW in v2, forward-looking for Sysmon/process-execution events. The image/executable name (e.g. 'powershell.exe')."
+    },
+    "command_line": {
+      "type": ["string", "null"],
+      "description": "NEW in v2, forward-looking for Sysmon/EventID 4688 process creation. Full command line, when captured."
+    },
+    "logon_type": {
+      "type": ["string", "null"],
+      "description": "Preserved from v1/the current tool. Rule A4 (Pass-the-Hash Indicator) depends on this being '3' (network logon)."
+    },
+    "auth_package": {
+      "type": ["string", "null"],
+      "description": "Preserved from v1/the current tool. Rule A4 depends on this being 'NTLM'."
+    },
+
+    "parser_name": {
+      "type": "string",
+      "description": "Implementation identifier for the code that parsed this event, e.g. 'evtx_xml', 'clixml', 'syslog_rfc5424'. See source_subtype for why this is a separate axis from the semantic log kind."
+    },
+    "parser_version": { "type": "string" },
+    "parser_confidence": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 1,
+      "description": "NEW in v2. How confident the parser is in the fields it extracted — 1.0 for a strict schema match (e.g. well-formed EVTX XML), lower for best-effort extraction (e.g. a loosely-structured syslog line matched via fallback regex). Null where not computed. Not used by any rule in this phase; it exists so the UI can eventually flag 'these fields are approximate' and so a future confidence-weighted correlation/detection pass has a signal to consume without another schema change."
+    },
+
+    "connector_id": {
+      "type": ["string", "null"],
+      "description": "References PostgreSQL source_systems.id. Null for ad hoc file uploads not tied to a saved connector."
+    },
+    "import_job_id": {
+      "type": ["string", "null"],
+      "description": "References PostgreSQL file_import_jobs.id. Null for live/streamed sources."
+    },
+
+    "raw_event": {
+      "type": "string",
+      "description": "Denormalized copy of the original payload, for instant 'expand raw details' in the UI without a join to raw_events. Unchanged from v1."
+    },
+    "normalized_json": {
+      "type": "string",
+      "description": "Full JSON-encoded normalized structure — the machine-authoritative superset of every field this parser extracted, including ones with no first-class column. Distinct from extracted_fields (below): normalized_json is the complete record kept for reprocessing/debugging; extracted_fields is the curated subset actually rendered in the UI's raw-details expansion panel. v1 only had normalized_json and used it for both jobs — v2 splits the two purposes because a field can be worth keeping for reprocessing without being worth showing an analyst."
+    },
+    "extracted_fields": {
+      "type": "object",
+      "description": "NEW in v2. Curated, display-ready key/value pairs for the raw-details expansion panel (e.g. {'RecordId': '918273', 'GroupName': 'Domain Admins'}) — the fields that don't warrant their own canonical column but are still worth showing an analyst. See normalized_json for the full machine record.",
+      "additionalProperties": true
+    },
+
+    "entity_keys": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^(user|host|ip):.+$" },
+      "description": "Entity pivot keys for the Users/entity view, e.g. ['user:jsmith','host:WIN10-042','ip:203.0.113.44']. Grammar is fixed: '<prefix>:<value>' with prefix in {user, host, ip}. Unchanged from v1 except the prefix grammar is now explicit/validated rather than implied by example."
+    },
+    "correlation_keys": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^(user|ip|host|eventid):.+$" },
+      "description": "Pivot keys consumed by the correlation engine, e.g. ['user:jsmith','ip:203.0.113.44','eventid:4625']. Grammar: '<prefix>:<value>' with prefix in {user, ip, host, eventid} — this is exactly and only the current tool's runCorrelation() pivot vocabulary (see correlation-response.schema.v1.json). This vocabulary must not grow without a corresponding, deliberate change to the correlation panel UI, since the whole point is one-to-one alignment with the pivot chips the analyst already knows."
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": [],
+      "description": "Free-form labels, e.g. 'logon-failure', 'after-hours'. Unchanged from v1."
+    }
+  },
+
+  "x-legacy-field-aliases": {
+    "description": "Old (current-tool JS) field/concept -> new canonical field. Maintained here as the single source of truth consumed by both the parity test harness and docs/legacy-parity-mapping.md — do not let the two drift; that file explains WHY, this block is the literal mapping.",
+    "host": "computer",
+    "user": "user",
+    "target_user": "targetUser",
+    "src_ip": "ip",
+    "windows_event_id": "eventId (numeric)",
+    "event_id": "eventId (stringified; windows_event_id is the typed numeric parity field)",
+    "channel": "channel",
+    "logon_type": "logonType",
+    "auth_package": "authPackage",
+    "event_time": "time / timeStr",
+    "title": "getEventInfo(eventId).title",
+    "category": "getEventInfo(eventId).category",
+    "severity": "getEventInfo(eventId).severity"
+  }
+}

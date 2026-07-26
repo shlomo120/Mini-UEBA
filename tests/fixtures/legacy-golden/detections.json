@@ -1,0 +1,18 @@
+{
+  "input_files": [
+    "sample-data/windows-events/failed-logons.xml",
+    "sample-data/windows-events/system-events.xml",
+    "sample-data/windows-events/powershell-operational.xml",
+    "sample-data/windows-events/sysmon-events.xml",
+    "sample-data/windows-events/powershell-export.clixml"
+  ],
+  "total_events": 12,
+  "alert_count": 5,
+  "alerts": [
+    {"rule": "A2", "name": "Off-Hours Logon", "severity": "Medium", "user": "jsmith", "host": "WIN10-FIN-042", "ip": "203.0.113.44", "evidence": "EventID 4624 at Tue, 21 Jul 2026 22:12:10 GMT (hour 22)", "evcount": 1},
+    {"rule": "A4", "name": "Pass-the-Hash Indicator", "severity": "Critical", "user": "jsmith", "host": "WIN10-FIN-042", "ip": "203.0.113.44", "evidence": "EventID 4624, LogonType=3, AuthPackage=NTLM", "evcount": 1},
+    {"rule": "A5", "name": "Account Lockout", "severity": "High", "user": "WIN10-FIN-042$", "host": "WIN10-FIN-042", "ip": "", "evidence": "EventID 4740 - account locked out", "evcount": 1},
+    {"rule": "P3", "name": "New Account Created", "severity": "Medium", "user": "temp_admin", "host": "WIN10-FIN-042", "ip": "", "evidence": "EventID 4720: New account temp_admin created by temp_admin", "evcount": 1},
+    {"rule": "X2", "name": "Service Installed", "severity": "High", "user": "SYSTEM", "host": "WIN10-FIN-042", "ip": "", "evidence": "EventID 7045: Service EvilSvc installed", "evcount": 1}
+  ]
+}

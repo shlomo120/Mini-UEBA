@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://ueba.internal/schemas/canonical-event.schema.json",
+  "title": "CanonicalEvent",
+  "description": "DEPRECATED (Phase 1 draft) — superseded by canonical-event.schema.v2.json in Phase 2A. Kept unmodified for historical reference and as a diff baseline; do not use for new work. See docs/phase-2a-contract-notes.md for why v2 exists (source_type/source_subtype split, windows_event_id, target_user, parser_confidence, extracted_fields, schema_version) and docs/legacy-parity-mapping.md for the field-by-field migration table. Original description: normalized event shape written to ClickHouse (ueba.normalized_events) by all sources (file upload, webhook, syslog, SNMP, Windows/WEC, future Sysmon), mirroring the current tool's client-side parser output (eventId, user, computer, ip, channel).",
+  "type": "object",
+  "required": ["tenant_id", "event_uid", "source_type", "vendor", "product", "parser_name", "parser_version", "event_time", "ingest_time", "severity"],
+  "properties": {
+    "tenant_id": { "type": "string" },
+    "event_uid": { "type": "string", "description": "Globally unique id for this normalized event (ULID/UUID), used as the join key for detection_evidence and correlation_edges." },
+    "source_type": { "type": "string", "enum": ["file_upload", "webhook", "syslog", "snmp", "windows_wec", "sysmon"] },
+    "vendor": { "type": "string", "description": "e.g. 'microsoft', 'cisco', 'generic'." },
+    "product": { "type": "string", "description": "e.g. 'windows_security', 'ios_syslog', 'sysmon'." },
+    "parser_name": { "type": "string", "description": "e.g. 'evtx_xml', 'clixml', 'syslog_rfc5424', 'snmp_trap_v2c', 'webhook_generic_json'." },
+    "parser_version": { "type": "string" },
+    "event_time": { "type": "string", "format": "date-time", "description": "When the event occurred at the source." },
+    "ingest_time": { "type": "string", "format": "date-time", "description": "When the platform received/normalized it." },
+    "severity": { "type": "string", "enum": ["info", "low", "medium", "high", "critical"] },
+    "category": { "type": ["string", "null"], "description": "e.g. 'Authentication', 'Account Management', 'Process Execution'." },
+    "host": { "type": ["string", "null"] },
+    "user": { "type": ["string", "null"] },
+    "src_ip": { "type": ["string", "null"] },
+    "dst_ip": { "type": ["string", "null"] },
+    "event_id": { "type": ["string", "null"], "description": "Source-native event code, e.g. Windows EventID '4625', not necessarily numeric across all sources." },
+    "title": { "type": ["string", "null"] },
+    "message": { "type": ["string", "null"] },
+    "raw_event": { "type": "string", "description": "Denormalized copy of the original payload for instant evidence-expansion in the UI without a join to raw_events." },
+    "normalized_json": { "type": "string", "description": "JSON-encoded full normalized structure, including source-specific extracted fields (logon_type, auth_package, target_user, etc.)." },
+    "entity_keys": { "type": "array", "items": { "type": "string" }, "description": "e.g. ['user:jsmith','host:WIN10-042','ip:203.0.113.44'] — used by the Users/entity view and correlation." },
+    "correlation_keys": { "type": "array", "items": { "type": "string" }, "description": "Pivot keys consumed by the correlation engine, e.g. ['user:jsmith','ip:203.0.113.44','eventid:4625']." },
+    "tags": { "type": "array", "items": { "type": "string" } }
+  }
+}

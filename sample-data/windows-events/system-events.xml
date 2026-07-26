@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Events>
+  <Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+    <System>
+      <Provider Name="Service Control Manager"/>
+      <EventID>7045</EventID>
+      <Level>4</Level>
+      <TimeCreated SystemTime="2026-07-21T22:20:00.0000000Z"/>
+      <Channel>System</Channel>
+      <Computer>WIN10-FIN-042</Computer>
+      <EventRecordID>55001</EventRecordID>
+    </System>
+    <EventData>
+      <Data Name="ServiceName">EvilSvc</Data>
+      <Data Name="ImagePath">C:\Windows\Temp\evil.exe</Data>
+      <Data Name="ServiceType">user mode service</Data>
+      <Data Name="StartType">auto start</Data>
+    </EventData>
+  </Event>
+  <Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+    <System>
+      <Provider Name="Service Control Manager"/>
+      <EventID>7036</EventID>
+      <Level>4</Level>
+      <TimeCreated SystemTime="2026-07-21T22:20:05.0000000Z"/>
+      <Channel>System</Channel>
+      <Computer>WIN10-FIN-042</Computer>
+      <EventRecordID>55002</EventRecordID>
+    </System>
+    <EventData>
+      <Data Name="param1">EvilSvc</Data>
+      <Data Name="param2">running</Data>
+    </EventData>
+  </Event>
+</Events>

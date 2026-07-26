@@ -1,0 +1,21 @@
+{
+  "input_files": [
+    "sample-data/windows-events/failed-logons.xml",
+    "sample-data/windows-events/system-events.xml",
+    "sample-data/windows-events/powershell-operational.xml",
+    "sample-data/windows-events/sysmon-events.xml",
+    "sample-data/windows-events/powershell-export.clixml"
+  ],
+  "anchor": {"eventId": 4625, "user": "jsmith", "ip": "203.0.113.44", "timeStr": "2026-07-21T22:10:01.123Z"},
+  "pivots": ["user", "ip"],
+  "window_minutes": 60,
+  "matched_count": 5,
+  "stats": {"event_types": 2, "hosts": 1, "ips": 1},
+  "matched": [
+    {"eventId": 4625, "user": "jsmith", "ip": "203.0.113.44", "timeStr": "2026-07-21T22:10:01.123Z"},
+    {"eventId": 4625, "user": "jsmith", "ip": "203.0.113.44", "timeStr": "2026-07-21T22:10:31.000Z"},
+    {"eventId": 4625, "user": "jsmith", "ip": "203.0.113.44", "timeStr": "2026-07-21T22:11:05.000Z"},
+    {"eventId": 4624, "user": "jsmith", "ip": "203.0.113.44", "timeStr": "2026-07-21T22:12:10.000Z"},
+    {"eventId": 4624, "user": "jsmith", "ip": "203.0.113.44", "timeStr": "2026-07-21T22:12:10.000Z"}
+  ]
+}

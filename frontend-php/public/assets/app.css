@@ -1,0 +1,392 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+:root{
+  /* Palette aligned to the original UEBA index.html */
+  --bg:#0d1117; --surface:#161b22; --surface2:#21262d; --border:#30363d;
+  --text:#e6edf3; --text-muted:#8b949e;
+  --info:#58a6ff; --info-dim:rgba(88,166,255,0.15);
+  --success:#3fb950; --success-dim:rgba(63,185,80,0.15);
+  --warning:#e3b341; --warning-dim:rgba(227,179,65,0.15);
+  --danger:#f85149; --danger-dim:rgba(248,81,73,0.15);
+  --accent:#00b4d8; --accent-dim:rgba(0,180,216,0.15);
+  --font:'Inter',-apple-system,Segoe UI,Roboto,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  /* Phase 1 polish: shared spacing / radius / elevation / focus tokens. */
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:22px; --sp-6:32px;
+  --radius:8px; --radius-sm:6px;
+  --shadow-1:0 1px 2px rgba(0,0,0,.25); --shadow-2:0 4px 16px rgba(0,0,0,.28);
+  --focus:0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+  --row-hover:rgba(88,166,255,.06); --row-zebra:rgba(255,255,255,.015);
+}
+/* Light / white theme (Phase 5). Token-override only — same components, same
+   semantic meanings; surfaces flip and semantic hues shift to higher-contrast
+   light-mode variants so red=danger / amber=warning / green=success / blue=info
+   stay recognizable. Applied via data-theme on <html>. */
+html[data-theme="light"]{
+  --bg:#f6f8fa; --surface:#ffffff; --surface2:#eef1f4; --border:#d0d7de;
+  --text:#1f2328; --text-muted:#656d76;
+  --info:#0969da; --info-dim:rgba(9,105,218,0.10);
+  --success:#1a7f37; --success-dim:rgba(26,127,55,0.10);
+  --warning:#9a6700; --warning-dim:rgba(154,103,0,0.10);
+  --danger:#cf222e; --danger-dim:rgba(207,34,46,0.10);
+  --accent:#0969da; --accent-dim:rgba(9,105,218,0.10);
+  --shadow-1:0 1px 2px rgba(31,35,40,.08); --shadow-2:0 4px 16px rgba(31,35,40,.14);
+  --row-hover:rgba(9,105,218,.05); --row-zebra:rgba(0,0,0,.018);
+}
+/* Theme switch button in the topbar */
+.theme-toggle{background:var(--surface2);border:1px solid var(--border);color:var(--text-muted);
+  border-radius:20px;padding:3px 10px;font-size:11px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.theme-toggle:hover{border-color:var(--accent);color:var(--text)}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px}
+a{color:var(--info);text-decoration:none}
+a:hover{text-decoration:underline}
+.mono{font-family:var(--mono)}
+.small{font-size:11px}
+.muted{color:var(--text-muted)}
+.spacer{flex:1}
+.danger{color:var(--danger)}
+
+/* layout */
+.app{display:flex;min-height:100vh}
+.sidebar{width:220px;background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;position:fixed;height:100vh;z-index:20}
+.brand{font-weight:700;font-size:16px;padding:16px;display:flex;gap:8px;align-items:center}
+.brand.big{font-size:22px;justify-content:center;margin-bottom:8px}
+.logo{color:var(--accent)}
+.nav-group{padding:14px 16px 4px;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted)}
+.nav-item{display:block;padding:8px 16px;color:var(--text-muted);border-left:2px solid transparent}
+.nav-item:hover{background:var(--surface2);color:var(--text);text-decoration:none}
+.nav-item.active{color:var(--text);border-left-color:var(--accent);background:var(--surface2)}
+.sidebar-foot{margin-top:auto;padding:14px 16px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.who{font-size:12px}.who .role{display:block;color:var(--text-muted);font-size:10px;text-transform:uppercase}
+.logout{font-size:12px}
+.main{margin-left:220px;flex:1;min-width:0}
+.topbar{display:flex;align-items:center;gap:12px;padding:14px 22px;border-bottom:1px solid var(--border);background:var(--surface)}
+.topbar h1{font-size:16px;margin:0;font-weight:600}
+.hamburger{display:none;background:none;border:none;color:var(--text);font-size:18px}
+.content{padding:22px}
+
+/* cards / grid / stats */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:16px}
+.card h3{margin:0 0 12px;font-size:13px;font-weight:600}
+.stat-row{display:flex;gap:16px;margin-bottom:16px;flex-wrap:wrap}
+.stat{flex:1;min-width:130px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px}
+.stat-n{font-size:26px;font-weight:700}.stat-l{color:var(--text-muted);font-size:12px}
+.stat.crit .stat-n{color:var(--danger)}.stat.high .stat-n{color:var(--warning)}
+.spark{display:flex;align-items:flex-end;gap:2px;height:62px}
+.spark .bar{flex:1;background:var(--info);min-height:2px;border-radius:2px 2px 0 0;opacity:.8}
+
+/* pills / chips */
+.pill{display:inline-block;padding:1px 8px;border-radius:20px;font-size:11px;font-weight:600}
+.status-ok{background:#3fb95022;border:1px solid #3fb95055;color:var(--success)}
+.status-warn{background:#e3b34122;border:1px solid #e3b34155;color:var(--warning)}
+.status-bad{background:#f8514922;border:1px solid #f8514955;color:var(--danger)}
+.chip{display:inline-block;padding:1px 7px;border-radius:6px;font-size:11px;background:var(--surface2);
+  border:1px solid var(--border);color:var(--text-muted);margin-right:3px;cursor:default}
+.chip.btn{cursor:pointer}
+.chip.on{background:#58a6ff22;border-color:var(--info);color:var(--info)}
+
+/* tables */
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;padding:8px 10px;color:var(--text-muted);font-weight:500;font-size:11px;
+  text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid var(--border)}
+.tbl td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+.tbl.compact td,.tbl.compact th{padding:5px 8px}
+.tbl.expandable tr.row{cursor:pointer}
+.tbl.expandable tr.row:hover{background:var(--surface2)}
+.detail-row{display:none}.detail-row.open{display:table-row}
+.detail-row>td{background:var(--surface2);padding:12px}
+.tbl tr.anchor{background:rgba(88,166,255,.08)}
+.rowactions{white-space:nowrap}
+
+/* buttons / forms */
+.btn{display:inline-block;background:var(--surface2);border:1px solid var(--border);color:var(--text);
+  padding:6px 12px;border-radius:6px;cursor:pointer;font-size:13px;font-family:var(--font)}
+.btn:hover{border-color:var(--accent);text-decoration:none}
+.btn.xs{padding:2px 8px;font-size:11px}
+.btn.ghost{background:transparent}
+.btn.on{background:#3fb95022;border-color:#3fb95055;color:var(--success)}
+.filterbar{display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.filterbar input,.filterbar select,.form input,.form select,.form textarea,textarea,select{
+  background:var(--surface2);border:1px solid var(--border);color:var(--text);
+  padding:6px 8px;border-radius:6px;font-family:var(--font);font-size:13px}
+.form label{display:block;margin-bottom:10px;font-size:12px;color:var(--text-muted)}
+/* Two-column labeled form grid (user management, settings) */
+.grid-form{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+.grid-form .grid-actions{grid-column:1 / -1}
+.form h3{margin:0 0 8px;font-size:13px;color:var(--text);border-bottom:1px solid var(--border);padding-bottom:6px}
+@media(max-width:640px){.grid-form{grid-template-columns:1fr}}
+/* Account header + scope example chips */
+.acct-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:6px 0 12px}
+.acct-head h2{margin:0;font-size:18px}
+.acct-meta{display:flex;align-items:center;gap:8px}
+.scope-examples{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0 4px}
+
+/* Admin polish pass (Phase 4): inputs inside tables, form rhythm, settings table */
+.tbl input[type="number"],.tbl input[type="text"],.tbl select{
+  background:var(--surface2);border:1px solid var(--border);color:var(--text);
+  padding:4px 6px;border-radius:var(--radius-sm);font-family:var(--mono);font-size:12px;
+  text-align:left;min-width:72px;transition:border-color .12s,box-shadow .12s}
+/* keep the value clear of the native spinner arrows so they don't overlap */
+.tbl input[type="number"]{padding-right:18px}
+.tbl input[type="number"]:focus,.tbl select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-dim)}
+.tbl input[type="checkbox"]{accent-color:var(--accent);width:15px;height:15px;cursor:pointer}
+.grid-form label{margin-bottom:12px}
+.grid-form input,.grid-form select{width:100%}
+.form h3+.grid-form{margin-top:2px}
+/* Detection-settings table: keep it dense but readable; highlight custom rows */
+#settings-note,.form-actions .btn.primary{font-weight:600}
+.tbl td .chip{cursor:default}
+.form label input,.form label select,.form label textarea{display:block;width:100%;margin-top:4px;color:var(--text)}
+.form .chk{display:flex;gap:6px;align-items:center}
+.form .chk input{width:auto;margin:0}
+.form-actions{display:flex;gap:8px;margin-top:10px}
+.hint{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;color:var(--text-muted)}
+.hint code{background:var(--bg);padding:1px 4px;border-radius:3px}
+.inline{display:inline}
+
+/* empty / error */
+.empty{color:var(--text-muted);padding:14px;font-size:13px}
+.empty.big{text-align:center;padding:48px 16px;font-size:14px}
+.alert-err{background:#f8514922;border:1px solid #f8514955;color:#ffb3ad;padding:10px 12px;border-radius:6px;margin-bottom:14px;font-size:13px}
+.alert-err.small{padding:5px 8px;font-size:11px;margin:4px 0}
+
+/* alert detail */
+.alert-detail .ad-head{display:flex;justify-content:space-between;gap:12px;margin-bottom:10px}
+.ad-action{margin-bottom:2px}
+.ad-disp{display:flex;gap:6px;align-items:flex-start}
+
+/* event detail */
+.event-detail .fields{display:flex;flex-wrap:wrap;gap:8px 20px;margin-bottom:10px}
+.field{display:flex;flex-direction:column}.field .fk{color:var(--text-muted);font-size:10px;text-transform:uppercase}
+.pivot-row{display:flex;gap:6px;align-items:center;margin:8px 0}
+.raw{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:10px;overflow:auto;font-size:11px;max-height:280px}
+
+/* correlation drawer */
+.drawer-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:40}
+.drawer-backdrop.open{display:block}
+.drawer{position:fixed;top:0;right:-640px;width:620px;max-width:92vw;height:100vh;background:var(--surface);
+  border-left:1px solid var(--border);z-index:50;transition:right .18s ease;overflow-y:auto}
+.drawer.open{right:0}
+.drawer-head{display:flex;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface)}
+.drawer-head .x{background:none;border:none;color:var(--text-muted);font-size:16px;cursor:pointer}
+.corr-controls{display:flex;gap:6px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.corr-stats{display:flex;gap:14px;padding:8px 16px;border-bottom:1px solid var(--border);font-size:12px;color:var(--text-muted);flex-wrap:wrap}
+.corr-stats .danger{color:var(--danger)}
+.linked{padding:8px 16px;border-bottom:1px solid var(--border)}
+.linked-alert{display:inline-flex;gap:6px;align-items:center;margin-right:10px}
+.corr-list{padding:6px 0}
+.corr-item{display:grid;grid-template-columns:72px 1fr;gap:2px 10px;padding:7px 16px;border-bottom:1px solid var(--border)}
+.corr-item.anchor{background:rgba(88,166,255,.08);border-left:3px solid var(--info)}
+.corr-item.alerted{border-left:3px solid var(--danger)}
+.corr-item .dt{color:var(--text-muted);font-size:11px}
+.corr-item .why,.corr-item .meta{grid-column:2}
+
+/* test event */
+.test-result{margin-top:10px}
+.test-summary{padding:6px 10px;border-radius:6px;margin-bottom:8px;font-size:12px}
+.test-summary.ok{background:#3fb95022}.test-summary.bad{background:#e3b34122}
+.norm-preview{border:1px solid var(--border);border-radius:6px;padding:8px;margin-bottom:6px}
+.np-fields{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0}
+
+/* login */
+.login-body{display:flex;align-items:center;justify-content:center;min-height:100vh}
+.login-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:28px;width:340px;text-align:center}
+.login-card label{display:block;text-align:left;margin:10px 0;font-size:12px;color:var(--text-muted)}
+.login-card input{width:100%;margin-top:4px}
+.login-card button{width:100%;margin-top:14px;background:var(--accent);color:#04121f;border:none;font-weight:600;padding:9px}
+
+/* responsive */
+@media(max-width:900px){
+  .grid-2{grid-template-columns:1fr}
+  .sidebar{transform:translateX(-100%);transition:transform .2s}
+  .sidebar.open{transform:none}
+  .main{margin-left:0}
+  .hamburger{display:block}
+  .tbl{display:block;overflow-x:auto;white-space:nowrap}
+}
+
+/* --- live refresh indicator + pill (Phase 1B) --- */
+.live-indicator{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--text-muted)}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--success);box-shadow:0 0 0 0 rgba(63,185,80,.5);animation:livePulse 2s infinite}
+.live-indicator.reconnecting .live-dot{background:var(--warning);animation:none}
+.live-indicator.paused .live-dot{background:var(--text-muted);animation:none}
+.live-indicator.paused{color:var(--text-muted)}
+@keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(63,185,80,.5)}70%{box-shadow:0 0 0 6px rgba(63,185,80,0)}100%{box-shadow:0 0 0 0 rgba(63,185,80,0)}}
+.live-pill{position:sticky;top:0;z-index:15;margin:0 0 12px;padding:8px 14px;border-radius:8px;
+  background:var(--accent-dim);border:1px solid var(--accent);color:var(--accent);font-size:13px;font-weight:600}
+.live-pill a{color:var(--accent);text-decoration:underline;margin-left:4px}
+
+/* --- integrations / setup guidance pages --- */
+.flow-diagram{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:14px;line-height:1.9;overflow-x:auto}
+.flow-diagram b{color:var(--accent)}
+.setup-body{font-size:13px;line-height:1.55}
+.setup-body p{margin:6px 0}
+.setup-body code{background:var(--bg);border:1px solid var(--border);padding:1px 5px;border-radius:4px;font-family:var(--mono);font-size:12px}
+.setup-body pre.raw{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:10px;overflow-x:auto;font-size:12px;white-space:pre-wrap}
+.setup-body ol{margin:6px 0 6px 18px}
+
+/* ============================================================================
+   Phase 1 — visual polish (same design language, higher fidelity).
+   Refines shared components: tables, cards, pills, empty states, filter bar,
+   focus rings, row density/hover/selected, plus mute/delete row affordances.
+   ============================================================================ */
+
+/* Sidebar + brand aligned to the legacy Index.html feel (Phase 4) */
+.brand{align-items:flex-start;gap:10px}
+.brand-text{display:flex;flex-direction:column;line-height:1.15}
+.brand-sub{font-size:10px;font-weight:500;color:var(--text-muted);letter-spacing:.02em;text-transform:none}
+.sidebar{background:linear-gradient(180deg,var(--surface),var(--bg))}
+.nav-item{margin:2px 8px;border-radius:var(--radius-sm);padding:7px 12px;border-left:none;font-weight:500;
+  transition:background .1s,color .1s}
+.nav-item.active{background:var(--surface2);color:var(--text);box-shadow:inset 2px 0 0 var(--accent)}
+.nav-group{padding:14px 16px 4px}
+
+/* Global typographic + focus hygiene */
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;line-height:1.5}
+:focus-visible{outline:none;box-shadow:var(--focus);border-radius:var(--radius-sm)}
+h1,h2,h3{letter-spacing:-.01em}
+
+/* Cards: subtle elevation + clearer header separation */
+.card{box-shadow:var(--shadow-1)}
+.card>h3:first-child{padding-bottom:var(--sp-3);border-bottom:1px solid var(--border);
+  color:var(--text);letter-spacing:.02em}
+.card h3 .muted{font-weight:400}
+
+/* Stat tiles: tighter hierarchy, hover lift, disciplined status color */
+.stat{box-shadow:var(--shadow-1);transition:border-color .12s,transform .12s}
+.stat:hover{border-color:var(--surface2)}
+.stat-n{line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat-l{text-transform:uppercase;letter-spacing:.05em;font-size:11px;margin-top:2px}
+
+/* Tables: zebra + soft hover + sticky header + numeric alignment */
+.tbl thead th{position:sticky;top:0;background:var(--surface);z-index:1}
+.tbl tbody tr:nth-child(4n+1){background:var(--row-zebra)}
+.tbl.expandable tr.row{transition:background .1s}
+.tbl.expandable tr.row:hover{background:var(--row-hover)}
+.tbl.expandable tr.row:focus-within{background:var(--row-hover)}
+.tbl tr.row.selected,.tbl tr.row[aria-expanded="true"]{background:var(--info-dim)}
+.tbl td.mono,.tbl td.num{font-variant-numeric:tabular-nums}
+.tbl td b{font-weight:600}
+.tbl tbody tr.row td{border-bottom:1px solid var(--border)}
+
+/* Row actions: quiet by default, reveal on row hover for scanability */
+/* Keep the actions cell a normal table-cell (display:flex on a <td> breaks the
+   row borders / column alignment). Right-align the inline actions instead. */
+.rowactions{white-space:nowrap;text-align:right}
+.rowactions .btn{margin-left:5px;vertical-align:middle}
+.rowactions>.chip,.rowactions>.pill,.rowactions .muted{vertical-align:middle}
+/* Quiet-until-hover reveal only on the investigation lists (alerts/events). */
+.tbl.expandable .rowactions .btn{opacity:.55;transition:opacity .1s}
+.tbl.expandable tr.row:hover .rowactions .btn,.tbl.expandable .rowactions .btn:focus-visible{opacity:1}
+.btn.danger-btn{color:var(--danger)}
+.btn.danger-btn:hover{border-color:var(--danger);background:var(--danger-dim)}
+
+/* Muted rows: clearly de-emphasized but present (distinct from delete = removed) */
+tr.row.muted-row td{opacity:.5}
+tr.row.muted-row td:first-child{border-left:2px solid var(--warning)}
+.mute-tag{display:inline-block;padding:0 6px;border-radius:10px;font-size:10px;font-weight:600;
+  background:var(--warning-dim);border:1px solid #e3b34155;color:var(--warning);margin-left:6px;text-transform:uppercase;letter-spacing:.03em}
+.incident-tag{display:inline-block;padding:0 6px;border-radius:10px;font-size:10px;font-weight:600;
+  background:var(--danger-dim);border:1px solid #f8514955;color:var(--danger);margin-left:6px;text-transform:uppercase;letter-spacing:.03em}
+tr.row.incident-row td:nth-child(2){box-shadow:inset 2px 0 0 var(--danger)}
+
+/* Segmented pill navigation (Users & Entities tabs, and reusable elsewhere).
+   Aligned to the UEBA language: dark surface, accent active, clear states. */
+.tabnav{display:inline-flex;gap:2px;padding:3px;background:var(--surface2);border:1px solid var(--border);
+  border-radius:22px;max-width:100%;overflow-x:auto}
+.tabnav .tab{display:inline-flex;align-items:center;gap:6px;padding:6px 16px;border-radius:18px;
+  font-size:12px;font-weight:600;color:var(--text-muted);border:1px solid transparent;white-space:nowrap;
+  text-decoration:none;transition:background .12s,color .12s,border-color .12s}
+.tabnav .tab:hover{color:var(--text);background:rgba(127,127,127,.08);text-decoration:none}
+.tabnav .tab.active{background:var(--accent-dim);color:var(--accent);border-color:var(--accent)55}
+.tabnav .tab:focus-visible{outline:none;box-shadow:var(--focus)}
+
+/* Category pills — canonical palette colors (Phase 4, aligned to Index.html) */
+.cat-pill{display:inline-block;padding:1px 8px;border-radius:20px;font-size:11px;font-weight:500;
+  border:1px solid var(--border);white-space:nowrap;letter-spacing:.01em}
+
+/* Pills / chips: consistent metrics, crisper edges */
+.pill{line-height:18px;letter-spacing:.02em;vertical-align:middle}
+.chip{line-height:18px;transition:border-color .1s,color .1s}
+.chip.btn:hover{border-color:var(--accent);color:var(--text)}
+
+/* Buttons: clearer affordance + accessible focus + pressed state */
+.btn{transition:border-color .12s,background .12s,color .12s;line-height:1.4}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#04121f;font-weight:600}
+.btn.primary:hover{filter:brightness(1.08)}
+
+/* Toolbar: unifies filter bar + right-aligned actions/live on list pages */
+.toolbar{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;margin-bottom:var(--sp-4)}
+.toolbar .filterbar{margin:0}
+.toolbar-right{margin-left:auto;display:flex;align-items:center;gap:var(--sp-2)}
+.filterbar input:focus,.filterbar select:focus,.form input:focus,.form select:focus,.form textarea:focus{
+  outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-dim)}
+.filterbar label.inline-lbl{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-muted)}
+
+/* Empty states: centered, calmer, with a hint line */
+.empty.big{border:1px dashed var(--border);border-radius:var(--radius);background:var(--surface);
+  color:var(--text-muted);line-height:1.6}
+.empty.big .empty-title{color:var(--text);font-weight:600;font-size:15px;display:block;margin-bottom:4px}
+
+/* Live indicator: refine last-updated legibility */
+.live-indicator{padding:3px 8px;border:1px solid var(--border);border-radius:20px;background:var(--surface2)}
+.live-indicator.reconnecting{border-color:#e3b34155;color:var(--warning)}
+
+/* Multi-select (Phase 2): checkbox column, selection, bulk bar */
+.selcell{width:34px;text-align:center;padding-left:10px;padding-right:6px}
+.row-check,.select-all{cursor:pointer;accent-color:var(--accent);width:15px;height:15px;vertical-align:middle}
+.tbl tr.row.selected{background:var(--accent-dim)}
+.tbl tr.row.selected td:first-child{box-shadow:inset 2px 0 0 var(--accent)}
+.bulk-bar{position:sticky;top:0;z-index:16;display:flex;align-items:center;gap:var(--sp-3);
+  margin-bottom:var(--sp-3);padding:8px 14px;border:1px solid var(--accent);border-radius:var(--radius);
+  background:var(--accent-dim);box-shadow:var(--shadow-1);animation:toastIn .14s ease}
+.bulk-bar .bulk-count{color:var(--text)}.bulk-bar .bulk-count b{color:var(--accent)}
+.bulk-bar .bulk-actions{display:flex;gap:var(--sp-2);margin-left:auto;flex-wrap:wrap}
+
+/* Modal (Phase 2 reusable — used by drafting) */
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:60;
+  align-items:flex-start;justify-content:center;padding:8vh 16px}
+.modal-backdrop.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  width:640px;max-width:96vw;box-shadow:var(--shadow-2);animation:toastIn .16s ease}
+.modal-head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border)}
+.modal-head h3{margin:0;font-size:14px}
+.modal-head .x{background:none;border:none;color:var(--text-muted);font-size:15px;cursor:pointer}
+.modal-body{padding:16px}
+.modal-body textarea{background:var(--bg);border:1px solid var(--border);color:var(--text);
+  border-radius:var(--radius-sm);padding:10px;font-family:var(--mono);font-size:12px}
+.draft-tabs{display:flex;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-2)}
+.draft-tabs .btn.on{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
+
+/* Toasts for async row actions (mute/delete feedback) */
+.toast-host{position:fixed;bottom:18px;right:18px;display:flex;flex-direction:column;gap:8px;z-index:80}
+.toast{background:var(--surface2);border:1px solid var(--border);border-left:3px solid var(--accent);
+  border-radius:var(--radius-sm);padding:10px 14px;font-size:13px;box-shadow:var(--shadow-2);
+  min-width:200px;animation:toastIn .16s ease}
+.toast.ok{border-left-color:var(--success)} .toast.warn{border-left-color:var(--warning)} .toast.err{border-left-color:var(--danger)}
+.toast a{margin-left:8px}
+@keyframes toastIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* Motion & friendliness (Phase 6) */
+/* new-row flash on live updates */
+@keyframes rowIn{0%{background:var(--accent-dim)}60%{background:var(--accent-dim)}100%{background:transparent}}
+.tbl tbody tr.row.row-new{animation:rowIn 1.4s ease}
+/* smoother expand for detail rows */
+.detail-row.open>td{animation:toastIn .18s ease}
+/* drawer/backdrop fade */
+.drawer-backdrop{transition:opacity .18s ease}
+/* filter selects + toolbar controls ease on focus (already have box-shadow) */
+.filterbar select,.filterbar input{transition:border-color .12s,box-shadow .12s}
+/* live dot: gentle scale on the pulse for a friendlier "alive" feel */
+.chip,.pill,.cat-pill{transition:filter .12s}
+.chip:hover,.cat-pill:hover{filter:brightness(1.12)}
+
+/* Respect reduced-motion: keep the UI functional, drop the animation. */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;
+    transition-duration:.001ms!important;scroll-behavior:auto!important}
+}

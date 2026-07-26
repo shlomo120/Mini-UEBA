@@ -1,0 +1,127 @@
+openapi: 3.0.3
+info:
+  title: Mini UEBA Internal API (python-api)
+  version: "1.0"
+  description: >
+    Consumed only by frontend-php over the internal network. Not exposed publicly.
+    Auth: bearer INTERNAL_API_TOKEN + signed X-User-Id / X-Tenant-Id / X-Role headers.
+    See architecture.md §7 for the full contract rationale.
+servers:
+  - url: http://python-api:8000/api/v1
+paths:
+  /dashboard/summary:
+    get:
+      summary: Dashboard counts/cards (renderDashboard equivalent)
+      responses:
+        "200": { description: OK }
+  /events:
+    get:
+      summary: Events/log viewer timeline, filterable (renderEvents equivalent)
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { name: severity, in: query, schema: { type: string } }
+        - { name: category, in: query, schema: { type: string } }
+        - { name: channel, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string }, description: free-text search, not a query language }
+      responses:
+        "200": { description: OK }
+  /events/{id}:
+    get:
+      summary: Raw event detail / evidence expansion (renderExpandedRow equivalent)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK }
+  /alerts:
+    get:
+      summary: Alerts view, filterable by severity/rule (renderAlerts equivalent)
+      parameters:
+        - { name: severity, in: query, schema: { type: string } }
+        - { name: rule, in: query, schema: { type: string } }
+      responses:
+        "200": { description: OK }
+  /alerts/{id}:
+    get:
+      summary: Alert detail + evidence bundle for drill-down (buildAlertExpandPanel equivalent)
+      description: >
+        Returns the alert (alert.schema.v2.json shape, with workflow fields merged
+        from Postgres) plus its ordered evidence events, each tagged
+        anchor/supporting with a time offset from the anchor. Produced by
+        services/detection/evidence.py::build_alert_detail.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Alert detail with evidence
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [alert, evidence, evidence_count]
+                properties:
+                  alert:
+                    $ref: "../schemas/alert.schema.v2.json"
+                  evidence:
+                    type: array
+                    items:
+                      type: object
+                      description: eventSummary + role + time_offset_seconds
+                  evidence_count: { type: integer }
+        "404": { description: alert not found }
+  /correlation:
+    post:
+      summary: Pivot-based correlation (runCorrelation equivalent)
+      description: >
+        Server-side correlation. Request is unchanged from the current tool
+        (anchor event_id + pivots + window). Response conforms to
+        correlation-response.schema.v1.json. Pivots user/ip/host/eventid are the
+        current tool's set; dst_ip/source are the phase additions (Part D).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [event_id, pivots, window_minutes]
+              properties:
+                event_id: { type: string, description: anchor event_uid }
+                pivots:
+                  type: array
+                  items: { type: string, enum: [user, ip, host, eventid, dst_ip, source] }
+                window_minutes: { type: integer }
+                timeline_bucket_minutes:
+                  type: integer
+                  description: optional; >0 to include the timeline_buckets histogram
+      responses:
+        "200":
+          description: Correlation result
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/correlation-response.schema.v1.json"
+  /entities/{user}:
+    get:
+      summary: Entity/user profile (showUserDetail equivalent)
+      parameters:
+        - { name: user, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK }
+  /settings/rules:
+    get:
+      summary: Current detection rule thresholds/enable flags
+      responses:
+        "200": { description: OK }
+    put:
+      summary: Update detection rule thresholds/enable flags
+      responses:
+        "200": { description: OK }
+  /connectors:
+    get:
+      summary: List configured connectors (syslog/snmp/webhook/wec)
+      responses:
+        "200": { description: OK }
+    post:
+      summary: Create a connector
+      responses:
+        "201": { description: Created }

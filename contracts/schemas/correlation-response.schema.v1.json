@@ -1,0 +1,179 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://ueba.internal/schemas/correlation-response.schema.v1.json",
+  "title": "CorrelationResponse",
+  "version": "1.0",
+  "description": "Phase 2A formalization of the response returned by POST /api/v1/correlation. This is the server-side contract for the current tool's runCorrelation()/openCorrelationPanel() flow — same pivot vocabulary (user/ip/host/eventid), same time-window concept, same stats block — now with explicit structure so PHP and Python cannot drift. The REQUEST shape is unchanged from Phase 1 (see x-request-shape below and contracts/openapi/internal-api.yaml): {event_id, pivots[], window_minutes}. See docs/phase-2a-contract-notes.md §C for rationale.",
+
+  "type": "object",
+  "required": [
+    "schema_version", "anchor_event", "requested_pivots",
+    "effective_window_minutes", "matched_events", "matched_count",
+    "grouped_stats", "pivot_matches",
+    "related_users", "related_hosts", "related_ips", "related_event_ids",
+    "linked_alerts"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0" },
+
+    "anchor_event": {
+      "$ref": "#/$defs/eventSummary",
+      "description": "The event the analyst clicked 'Correlate' on — the pivot origin. Rendered highlighted at time-offset 0, exactly like the '★ anchor' row in the current tool."
+    },
+
+    "requested_pivots": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/pivotKind" },
+      "minItems": 1,
+      "description": "The pivots the client asked to correlate on, echoed back so the panel can render the active pivot chips. Exactly the current tool's vocabulary: any subset of user/ip/host/eventid."
+    },
+    "effective_window_minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The time window actually applied (echoed back; the server may clamp an out-of-range request). Matches the current tool's window selector (± minutes around the anchor)."
+    },
+
+    "matched_events": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/matchedEvent" },
+      "description": "Related events within the window that matched at least one requested pivot, sorted ascending by event_time (the anchor appears in-line at its own timestamp). This is the direct analogue of runCorrelation()'s `results`."
+    },
+    "matched_count": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Length of matched_events (the current tool's 'N related events' label). Provided explicitly so the UI needn't count the array."
+    },
+
+    "grouped_stats": {
+      "type": "object",
+      "description": "The summary strip above the correlation list. Supersedes the current tool's {event_types, hosts, ips, alerted_count} — those four are preserved verbatim; users and source_types are added for multi-source investigations.",
+      "required": ["event_types", "hosts", "ips", "users", "alerted_count", "source_types"],
+      "properties": {
+        "event_types": { "type": "integer", "description": "Distinct event_id/windows_event_id count." },
+        "hosts": { "type": "integer" },
+        "ips": { "type": "integer" },
+        "users": { "type": "integer" },
+        "alerted_count": { "type": "integer", "description": "How many matched events also carry a detection (the current tool's '⚠ alerted' figure)." },
+        "source_types": { "type": "integer", "description": "NEW: distinct canonical source_type count — how many sources this correlation spans." }
+      }
+    },
+
+    "pivot_matches": {
+      "type": "array",
+      "description": "Per-pivot breakdown: for each requested pivot, the concrete value taken from the anchor and how many matched events shared it. Drives per-chip counts and is the machine-readable form of relationship_reason.",
+      "items": {
+        "type": "object",
+        "required": ["pivot", "value", "matched_count"],
+        "properties": {
+          "pivot": { "$ref": "#/$defs/pivotKind" },
+          "value": { "type": "string", "description": "The anchor's value for this pivot, e.g. '203.0.113.44'." },
+          "matched_count": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+
+    "related_users": { "type": "array", "items": { "type": "string" }, "description": "Distinct users across matched_events — feeds the Users/entity view cross-links." },
+    "related_hosts": { "type": "array", "items": { "type": "string" } },
+    "related_ips": { "type": "array", "items": { "type": "string" } },
+    "related_event_ids": { "type": "array", "items": { "type": "string" }, "description": "Distinct source-native event codes (e.g. Windows EventIDs) present in the window." },
+
+    "linked_alerts": {
+      "type": "array",
+      "description": "Detections whose evidence intersects matched_events — lets the panel jump straight from a correlation into the Alerts drill-down. Compact by design (not full alert objects); fetch alert.schema.v2 by id for detail.",
+      "items": {
+        "type": "object",
+        "required": ["alert_id", "rule_code", "rule_name", "severity"],
+        "properties": {
+          "alert_id": { "type": "string" },
+          "rule_code": { "type": "string" },
+          "rule_name": { "type": "string" },
+          "severity": { "type": "string", "enum": ["Low", "Medium", "High", "Critical"] },
+          "matched_event_uids": { "type": "array", "items": { "type": "string" }, "description": "Which of THIS response's matched_events belong to the alert." }
+        }
+      }
+    },
+
+    "timeline_buckets": {
+      "type": "array",
+      "description": "OPTIONAL. Coarse time histogram of matched_events for an at-a-glance density sparkline. Absent when the client did not request it or the window is too small to bucket usefully.",
+      "items": {
+        "type": "object",
+        "required": ["bucket_start", "count"],
+        "properties": {
+          "bucket_start": { "type": "string", "format": "date-time" },
+          "count": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  },
+
+  "$defs": {
+    "pivotKind": {
+      "type": "string",
+      "enum": ["user", "ip", "host", "eventid", "dst_ip", "source"],
+      "description": "The pivot vocabulary. user/ip/host/eventid are the current tool's exact runCorrelation() set (default panel chips). dst_ip and source were added in the detection/correlation-engine phase as a deliberate, additive change (backward-compatible enum extension — existing clients using the first four are unaffected), enabling destination-IP and cross-source pivots (Part D). Growing this set further requires a deliberate correlation-panel UI change, never a silent widening. See docs/detection-correlation.md."
+    },
+    "eventSummary": {
+      "type": "object",
+      "description": "Compact projection of a canonical event (canonical-event.schema.v2.json) — only the fields the correlation list row renders. The full event is fetched by event_uid via GET /api/v1/events/{id} on expand.",
+      "required": ["event_uid", "event_time", "source_type", "severity"],
+      "properties": {
+        "event_uid": { "type": "string" },
+        "event_time": { "type": "string", "format": "date-time" },
+        "source_type": { "type": "string" },
+        "severity": { "type": "string", "enum": ["info", "low", "medium", "high", "critical"] },
+        "category": { "type": ["string", "null"] },
+        "title": { "type": ["string", "null"] },
+        "host": { "type": ["string", "null"] },
+        "user": { "type": ["string", "null"] },
+        "src_ip": { "type": ["string", "null"] },
+        "dst_ip": { "type": ["string", "null"] },
+        "event_id": { "type": ["string", "null"] },
+        "windows_event_id": { "type": ["integer", "null"] }
+      }
+    },
+    "matchedEvent": {
+      "allOf": [
+        { "$ref": "#/$defs/eventSummary" },
+        {
+          "type": "object",
+          "required": ["time_offset_seconds", "matched_pivots", "relationship_reason", "relationship_strength", "has_alert", "is_anchor"],
+          "properties": {
+            "time_offset_seconds": {
+              "type": "integer",
+              "description": "Signed seconds from the anchor (negative = before). Renders as the current tool's '±Ns/m/h' column; 0 for the anchor."
+            },
+            "matched_pivots": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/pivotKind" },
+              "description": "Which requested pivots THIS event matched on (can be several, e.g. same user AND same ip)."
+            },
+            "relationship_reason": {
+              "type": "string",
+              "description": "Human-readable why-related string derived from matched_pivots, e.g. 'same ip: 203.0.113.44; same user: jsmith'."
+            },
+            "relationship_strength": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Confidence-ready score. Phase 1 semantics = len(matched_pivots)/len(requested_pivots) (a simple shared-pivot ratio); the field exists so a future weighted/temporal scoring can populate it without a contract change."
+            },
+            "has_alert": { "type": "boolean", "description": "True if this event is evidence for a detection (drives the '⚠' marker)." },
+            "is_anchor": { "type": "boolean", "description": "True only for the anchor event row." }
+          }
+        }
+      ]
+    }
+  },
+
+  "x-request-shape": {
+    "description": "Unchanged from Phase 1. Documented here so the request/response pair lives in one place.",
+    "method": "POST",
+    "path": "/api/v1/correlation",
+    "body": {
+      "event_id": "evt_... (anchor event_uid)",
+      "pivots": ["user", "ip"],
+      "window_minutes": 5
+    }
+  }
+}

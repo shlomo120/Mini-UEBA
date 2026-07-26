@@ -1,0 +1,24 @@
+{
+  "sample-data/windows-events/failed-logons.xml": [
+    {"eventId": 4625, "timeStr": "2026-07-21T22:10:01.123Z", "computer": "WIN10-FIN-042", "user": "jsmith", "userDisplay": "jsmith", "ip": "203.0.113.44", "logonType": "3", "channel": "Security", "authPackage": "NTLM", "targetUser": "jsmith", "title": "Failed Logon", "category": "Authentication", "severity": "medium"},
+    {"eventId": 4625, "timeStr": "2026-07-21T22:10:31.000Z", "computer": "WIN10-FIN-042", "user": "jsmith", "userDisplay": "jsmith", "ip": "203.0.113.44", "logonType": "3", "channel": "Security", "authPackage": "NTLM", "targetUser": "jsmith", "title": "Failed Logon", "category": "Authentication", "severity": "medium"},
+    {"eventId": 4625, "timeStr": "2026-07-21T22:11:05.000Z", "computer": "WIN10-FIN-042", "user": "jsmith", "userDisplay": "jsmith", "ip": "203.0.113.44", "logonType": "3", "channel": "Security", "authPackage": "NTLM", "targetUser": "jsmith", "title": "Failed Logon", "category": "Authentication", "severity": "medium"},
+    {"eventId": 4624, "timeStr": "2026-07-21T22:12:10.000Z", "computer": "WIN10-FIN-042", "user": "jsmith", "userDisplay": "jsmith", "ip": "203.0.113.44", "logonType": "3", "channel": "Security", "authPackage": "NTLM", "targetUser": "jsmith", "title": "Successful Logon", "category": "Authentication", "severity": "info"},
+    {"eventId": 4720, "timeStr": "2026-07-21T22:13:00.000Z", "computer": "WIN10-FIN-042", "user": "temp_admin", "userDisplay": "temp_admin", "ip": "", "logonType": "", "channel": "Security", "authPackage": "", "targetUser": "temp_admin", "title": "User Account Created", "category": "Account Management", "severity": "medium"}
+  ],
+  "sample-data/windows-events/system-events.xml": [
+    {"eventId": 7045, "timeStr": "2026-07-21T22:20:00.000Z", "computer": "WIN10-FIN-042", "user": "SYSTEM", "userDisplay": "SYSTEM", "ip": "", "logonType": "", "channel": "System", "authPackage": "", "targetUser": "", "title": "New Service Installed", "category": "Services", "severity": "high"},
+    {"eventId": 7036, "timeStr": "2026-07-21T22:20:05.000Z", "computer": "WIN10-FIN-042", "user": "SYSTEM", "userDisplay": "SYSTEM", "ip": "", "logonType": "", "channel": "System", "authPackage": "", "targetUser": "", "title": "Service State Changed", "category": "Services", "severity": "info"}
+  ],
+  "sample-data/windows-events/powershell-operational.xml": [
+    {"eventId": 4104, "timeStr": "2026-07-21T22:21:00.000Z", "computer": "WIN10-FIN-042", "user": "S-1-5-21-111-222-333-1104", "userDisplay": "S-1-5-21-111-222-333-1104", "ip": "", "logonType": "", "channel": "Microsoft-Windows-PowerShell/Operational", "authPackage": "", "targetUser": "", "title": "PowerShell Script Block Logging", "category": "PowerShell & Scripts", "severity": "medium"}
+  ],
+  "sample-data/windows-events/sysmon-events.xml": [
+    {"eventId": 1, "timeStr": "2026-07-21T22:22:00.000Z", "computer": "WIN10-FIN-042", "user": "CORP\\jsmith", "userDisplay": "jsmith", "ip": "", "logonType": "", "channel": "Microsoft-Windows-Sysmon/Operational", "authPackage": "", "targetUser": "", "title": "EventID 1", "category": "Unknown", "severity": "info"},
+    {"eventId": 3, "timeStr": "2026-07-21T22:22:10.000Z", "computer": "WIN10-FIN-042", "user": "CORP\\jsmith", "userDisplay": "jsmith", "ip": "", "logonType": "", "channel": "Microsoft-Windows-Sysmon/Operational", "authPackage": "", "targetUser": "", "title": "EventID 3", "category": "Unknown", "severity": "info"}
+  ],
+  "sample-data/windows-events/powershell-export.clixml": [
+    {"eventId": 4624, "timeStr": "2026-07-21T22:12:10.000Z", "computer": "WIN10-FIN-042", "user": "jsmith", "userDisplay": "", "ip": "203.0.113.44", "logonType": "3", "channel": "Security", "authPackage": "", "targetUser": "", "title": "Successful Logon", "category": "Authentication", "severity": "info"},
+    {"eventId": 4740, "timeStr": "2026-07-21T22:14:00.000Z", "computer": "WIN10-FIN-042", "user": "WIN10-FIN-042$", "userDisplay": "", "ip": "", "logonType": "", "channel": "Security", "authPackage": "", "targetUser": "", "title": "Account Locked Out", "category": "Account Management", "severity": "high"}
+  ]
+}

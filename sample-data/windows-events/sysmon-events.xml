@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Events>
+  <Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+    <System>
+      <Provider Name="Microsoft-Windows-Sysmon"/>
+      <EventID>1</EventID>
+      <Level>4</Level>
+      <TimeCreated SystemTime="2026-07-21T22:22:00.0000000Z"/>
+      <Channel>Microsoft-Windows-Sysmon/Operational</Channel>
+      <Computer>WIN10-FIN-042</Computer>
+      <EventRecordID>99001</EventRecordID>
+    </System>
+    <EventData>
+      <Data Name="Image">C:\Windows\System32\cmd.exe</Data>
+      <Data Name="CommandLine">cmd.exe /c whoami &amp; net user</Data>
+      <Data Name="User">CORP\jsmith</Data>
+      <Data Name="ProcessId">4812</Data>
+      <Data Name="Hashes">SHA256=ABC123</Data>
+    </EventData>
+  </Event>
+  <Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+    <System>
+      <Provider Name="Microsoft-Windows-Sysmon"/>
+      <EventID>3</EventID>
+      <Level>4</Level>
+      <TimeCreated SystemTime="2026-07-21T22:22:10.0000000Z"/>
+      <Channel>Microsoft-Windows-Sysmon/Operational</Channel>
+      <Computer>WIN10-FIN-042</Computer>
+      <EventRecordID>99002</EventRecordID>
+    </System>
+    <EventData>
+      <Data Name="Image">C:\Windows\System32\cmd.exe</Data>
+      <Data Name="User">CORP\jsmith</Data>
+      <Data Name="SourceIp">10.0.0.15</Data>
+      <Data Name="DestinationIp">203.0.113.44</Data>
+      <Data Name="DestinationPort">4444</Data>
+    </EventData>
+  </Event>
+</Events>

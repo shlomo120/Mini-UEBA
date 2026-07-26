@@ -1,0 +1,22 @@
+[
+  {
+    "timestamp": "2026-07-21T22:16:00Z",
+    "severity": "high",
+    "rule": "EDR: Suspicious PowerShell",
+    "description": "Encoded PowerShell command observed spawning from Office process",
+    "hostname": "WIN10-FIN-042",
+    "username": "jsmith",
+    "source_ip": "203.0.113.44",
+    "event_type": "process",
+    "alert_id": "edr-99182"
+  },
+  {
+    "timestamp": 1785000000,
+    "level": "critical",
+    "name": "Data Exfil Signature",
+    "device": "WIN10-FIN-042",
+    "account": "jsmith",
+    "src_ip": "203.0.113.44",
+    "dest_ip": "185.220.101.7"
+  }
+]

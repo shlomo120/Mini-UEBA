@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Events>
+  <Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+    <System>
+      <Provider Name="Microsoft-Windows-Security-Auditing" Guid="{54849625-5478-4994-a5ba-3e3b0328c30d}"/>
+      <EventID>4625</EventID>
+      <TimeCreated SystemTime="2026-07-21T22:10:01.1234567Z"/>
+      <Channel>Security</Channel>
+      <Computer>WIN10-FIN-042</Computer>
+      <Security/>
+      <EventRecordID>918270</EventRecordID>
+    </System>
+    <EventData>
+      <Data Name="SubjectUserName">-</Data>
+      <Data Name="TargetUserName">jsmith</Data>
+      <Data Name="IpAddress">203.0.113.44</Data>
+      <Data Name="LogonType">3</Data>
+      <Data Name="AuthenticationPackageName">NTLM</Data>
+    </EventData>
+  </Event>
+  <Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+    <System>
+      <Provider Name="Microsoft-Windows-Security-Auditing"/>
+      <EventID>4625</EventID>
+      <TimeCreated SystemTime="2026-07-21T22:10:31.0000000Z"/>
+      <Channel>Security</Channel>
+      <Computer>WIN10-FIN-042</Computer>
+      <Security/>
+      <EventRecordID>918271</EventRecordID>
+    </System>
+    <EventData>
+      <Data Name="TargetUserName">jsmith</Data>
+      <Data Name="IpAddress">203.0.113.44</Data>
+      <Data Name="LogonType">3</Data>
+      <Data Name="AuthenticationPackageName">NTLM</Data>
+    </EventData>
+  </Event>
+  <Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+    <System>
+      <Provider Name="Microsoft-Windows-Security-Auditing"/>
+      <EventID>4625</EventID>
+      <TimeCreated SystemTime="2026-07-21T22:11:05.0000000Z"/>
+      <Channel>Security</Channel>
+      <Computer>WIN10-FIN-042</Computer>
+      <Security/>
+      <EventRecordID>918272</EventRecordID>
+    </System>
+    <EventData>
+      <Data Name="TargetUserName">jsmith</Data>
+      <Data Name="IpAddress">203.0.113.44</Data>
+      <Data Name="LogonType">3</Data>
+      <Data Name="AuthenticationPackageName">NTLM</Data>
+    </EventData>
+  </Event>
+  <Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+    <System>
+      <Provider Name="Microsoft-Windows-Security-Auditing"/>
+      <EventID>4624</EventID>
+      <TimeCreated SystemTime="2026-07-21T22:12:10.0000000Z"/>
+      <Channel>Security</Channel>
+      <Computer>WIN10-FIN-042</Computer>
+      <Security/>
+      <EventRecordID>918273</EventRecordID>
+    </System>
+    <EventData>
+      <Data Name="TargetUserName">jsmith</Data>
+      <Data Name="IpAddress">203.0.113.44</Data>
+      <Data Name="LogonType">3</Data>
+      <Data Name="AuthenticationPackageName">NTLM</Data>
+    </EventData>
+  </Event>
+  <Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+    <System>
+      <Provider Name="Microsoft-Windows-Security-Auditing"/>
+      <EventID>4720</EventID>
+      <TimeCreated SystemTime="2026-07-21T22:13:00.0000000Z"/>
+      <Channel>Security</Channel>
+      <Computer>WIN10-FIN-042</Computer>
+      <Security/>
+      <EventRecordID>918274</EventRecordID>
+    </System>
+    <EventData>
+      <Data Name="SubjectUserName">administrator</Data>
+      <Data Name="TargetUserName">temp_admin</Data>
+    </EventData>
+  </Event>
+</Events>

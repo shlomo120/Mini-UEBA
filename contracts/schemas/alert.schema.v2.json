@@ -1,0 +1,159 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://ueba.internal/schemas/alert.schema.v2.json",
+  "title": "Alert",
+  "version": "2.0",
+  "description": "Phase 2A alert contract. This is the API-LEVEL shape python-api returns for one alert — a merge of the ClickHouse ueba.detections row (facts the detection engine computed) and PostgreSQL alert_dispositions/case_alerts/case_notes (analyst workflow state), assembled at read time. ClickHouse storage does not need every field below (see docs/phase-2a-contract-notes.md §E) — this schema describes the contract PHP/analysts see, not the physical table. Supersedes alert.schema.json (v1); see docs/legacy-parity-mapping.md for the field-by-field table.",
+  "type": "object",
+  "required": [
+    "schema_version", "alert_id", "tenant_id",
+    "rule_code", "rule_name", "severity", "confidence", "status",
+    "first_seen", "last_seen", "created_at", "updated_at",
+    "primary_entity_type", "primary_entity_value",
+    "summary", "evidence_summary", "recommended_action",
+    "matching_event_ids", "evidence_count",
+    "entity_keys", "correlation_keys"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "2.0" },
+    "alert_id": {
+      "type": "string",
+      "description": "Renamed from v1's `id` for clarity now that this object also carries workflow state and is referenced from cases/entities. `id` is still emitted as a deprecated alias with the same value — see x-legacy-field-aliases."
+    },
+    "tenant_id": { "type": "string" },
+
+    "rule_id": {
+      "type": ["string", "null"],
+      "description": "NEW in v2. References PostgreSQL rule_definitions.id (the configurable row), distinct from rule_code (the stable human-facing identifier). Lets a tenant's custom threshold/window override be traced back to exactly the config row that produced this alert, without parsing rule_code."
+    },
+    "rule_code": {
+      "type": "string",
+      "description": "e.g. A1, A2, A3, A4, A5, P1-P4, L1-L2, X1-X3, R1. Unchanged from v1 — this is the identifier analysts and docs refer to, and it must never be renamed."
+    },
+    "rule_name": { "type": "string", "description": "e.g. 'Brute Force Detected'. Unchanged from v1." },
+
+    "severity": {
+      "type": "string",
+      "enum": ["Low", "Medium", "High", "Critical"],
+      "description": "Capitalized, matching the current tool's runDetection() convention. See canonical-event.schema.v2.json's severity field for why this differs in casing from event severity — both are intentional, preserved quirks of the current tool, not something to reconcile."
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Now required (was optional in v1). Every rule in this phase is deterministic (threshold/window/sequence logic), so confidence is simply 1.0 for all of them today — the field is required now so API consumers can rely on it being present once a future rule genuinely produces a value < 1.0, rather than needing a second contract change to add it."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["active", "resolved", "expired"],
+      "description": "NEW in v2. The alert's own lifecycle state as computed by the detection engine: 'active' = still within/could still extend its detection window (last_seen is recent), 'resolved' = the pattern that triggered it has cleanly ended, 'expired' = aged out without further matching activity. This is DISTINCT from `disposition` (below), which is the analyst's judgment call (true positive, false positive, etc.). v1 only had disposition and conflated 'is this pattern still happening' with 'has an analyst decided what this means' — v2 splits them because they change for different reasons and at different times."
+    },
+
+    "first_seen": { "type": "string", "format": "date-time" },
+    "last_seen": { "type": "string", "format": "date-time" },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "NEW in v2. When this alert row was first written — can lag first_seen slightly due to ingestion/detection latency; kept distinct so operational lag is measurable separately from the alert's own evidentiary timeline."
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "NEW in v2. Last time this alert row was modified (e.g. last_seen/evidence_count extended as more matching events arrived within the rule's window)."
+    },
+
+    "source_types": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "NEW in v2. Which canonical-event source_type(s) contributed evidence to this alert, e.g. ['file_import'] or ['syslog','windows_wec'] for a genuinely cross-source alert. Directly supports the 'multi-source investigations' product requirement — an analyst can see at a glance whether an alert is confined to one system or spans several."
+    },
+    "source_count": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "NEW in v2. Distinct count backing source_types, surfaced separately so the Alerts view can show/sort on 'spans N sources' without the UI counting the array itself."
+    },
+
+    "primary_entity_type": {
+      "type": "string",
+      "enum": ["user", "host", "ip"],
+      "description": "NEW in v2. Which entity this alert is fundamentally 'about' — resolves v1's ambiguity between affected_user/affected_host/affected_ip when more than one is populated. E.g. A1 (Brute Force) is primarily about the source ip; A3 (Impossible Travel) is primarily about the user. The Alerts view and Users view use this single field to agree on 'whose alert is this' instead of guessing."
+    },
+    "primary_entity_value": {
+      "type": "string",
+      "description": "The concrete value for primary_entity_type, e.g. '203.0.113.44' or 'jsmith'."
+    },
+
+    "affected_user": { "type": ["string", "null"], "description": "Unchanged from v1." },
+    "affected_host": { "type": ["string", "null"], "description": "Unchanged from v1." },
+    "src_ip": {
+      "type": ["string", "null"],
+      "description": "Renamed from v1's `affected_ip` for consistency with canonical-event.schema.v2.json's src_ip/dst_ip naming. `affected_ip` is still emitted as a deprecated alias with the same value — see x-legacy-field-aliases and docs/legacy-parity-mapping.md for the removal timeline (not before a v3 contract)."
+    },
+    "dst_ip": {
+      "type": ["string", "null"],
+      "description": "NEW in v2. Populated when a rule's evidence has a meaningful destination (e.g. lateral movement target host's IP); null for rules like A1 that only have a single relevant IP."
+    },
+
+    "summary": {
+      "type": "string",
+      "description": "NEW in v2. A one-line display string combining rule + primary entity for the Alerts list row, e.g. 'Brute force from 203.0.113.44 targeting jsmith'. Distinct from evidence_summary (the detailed evidentiary text shown on expand) — v1 only had the detailed text and the Alerts list had to construct its own short label ad hoc; v2 makes that label part of the contract."
+    },
+    "evidence_summary": {
+      "type": "string",
+      "description": "Detailed evidence text, e.g. '6x EventID 4625 from 203.0.113.44 within 10 min'. Unchanged from v1."
+    },
+    "recommended_action": { "type": "string", "description": "Unchanged from v1." },
+
+    "matching_event_ids": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "References into normalized_events.event_uid. Unchanged from v1 — the full evidence set also lives in detection_evidence for large-N and reverse lookup."
+    },
+    "evidence_count": {
+      "type": "integer",
+      "description": "Renamed from v1's `event_count` to match detection_evidence table naming. `event_count` is still emitted as a deprecated alias with the same value."
+    },
+
+    "entity_keys": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^(user|host|ip):.+$" },
+      "description": "NEW in v2, at the alert level (v1 only had this on events). Union of entity_keys across all matching_event_ids, so an alert can be pivoted/searched the same way an event can — e.g. the Users view can list 'alerts touching this entity' directly instead of re-deriving it from evidence events on every request."
+    },
+    "correlation_keys": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^(user|ip|host|eventid):.+$" },
+      "description": "NEW in v2, at the alert level, same rationale as entity_keys — lets 'find all alerts sharing a pivot with this event' be a direct query, and lets correlation_edges/linked_alerts (see correlation-response.schema.v1.json) reference alerts uniformly alongside events."
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": []
+    },
+
+    "assigned_to": {
+      "type": ["string", "null"],
+      "description": "Sourced from PostgreSQL alert_dispositions.assigned_to, merged in by python-api at read time — never stored in ClickHouse. Flattened to the top level in v2 (was nested under v1's `_workflow`) because analysts and the UI treat it as an ordinary alert field, not a separate concern."
+    },
+    "disposition": {
+      "type": "string",
+      "enum": ["open", "acknowledged", "investigating", "true_positive", "false_positive", "closed"],
+      "description": "Sourced from PostgreSQL alert_dispositions.disposition, merged in by python-api at read time. Flattened to the top level in v2, same reasoning as assigned_to. See `status` above for how this differs from the detection engine's own lifecycle field."
+    },
+    "latest_note": {
+      "type": ["string", "null"],
+      "description": "NEW in v2 — the analyst-annotations hook. Most recent PostgreSQL case_notes entry (via case_alerts) referencing this alert, merged at read time, so a glance at the Alerts view shows recent context without a second round-trip. Deliberately NOT the full note history (that stays in the case view) to keep this payload small and avoid duplicating case_notes content on every alert fetch."
+    },
+    "notes_count": {
+      "type": "integer",
+      "default": 0,
+      "description": "NEW in v2. Count of case_notes entries referencing this alert (via case_alerts), so the UI can show '+ 3 more notes' and link into the case rather than embedding them all here."
+    }
+  },
+
+  "x-legacy-field-aliases": {
+    "description": "Deprecated aliases python-api continues to emit alongside the new field names during migration. Same value as the new field; removal not scheduled before a v3 contract, tracked in docs/legacy-parity-mapping.md.",
+    "id": "alert_id",
+    "affected_ip": "src_ip",
+    "event_count": "evidence_count"
+  }
+}
