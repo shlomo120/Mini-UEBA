@@ -1,0 +1,159 @@
+version: "3.9"
+
+# Local development environment for the Mini UEBA platform.
+# See architecture.md §4 for rationale. Bring up the core stack with:
+#   docker compose up --build
+# Include the (optional, not day-one) Windows/WEC collector with:
+#   docker compose --profile wec up --build
+
+x-python-common: &python-common
+  env_file:
+    - infra/env/.env.example
+  depends_on:
+    postgres:
+      condition: service_healthy
+    clickhouse:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ueba
+      POSTGRES_USER: ueba
+      POSTGRES_PASSWORD: ueba_dev_only
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./db/postgres/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ueba"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.3-alpine
+    environment:
+      CLICKHOUSE_DB: ueba
+      CLICKHOUSE_USER: ueba
+      CLICKHOUSE_PASSWORD: ueba_dev_only
+    volumes:
+      - ch_data:/var/lib/clickhouse
+      - ./db/clickhouse/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    healthcheck:
+      # Use 127.0.0.1 (not localhost): inside the container localhost resolves to
+      # ::1 (IPv6) but ClickHouse's HTTP port listens on IPv4, so the old check
+      # got "connection refused" and left the whole stack stuck on service_healthy.
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:8123/ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
+
+  minio:
+    image: minio/minio:RELEASE.2024-06-13T22-53-53Z
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ueba
+      MINIO_ROOT_PASSWORD: ueba_dev_only
+    volumes:
+      - minio_data:/data
+    ports:
+      - "9002:9000"
+      - "9003:9001"
+    healthcheck:
+      test: ["CMD-SHELL", "mc ready local || curl -sf http://127.0.0.1:9000/minio/health/live || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  python-api:
+    build:
+      context: .
+      dockerfile: infra/docker/python-api/Dockerfile
+    <<: *python-common
+    environment:
+      INTERNAL_API_TOKEN: dev-only-shared-secret
+      # Object-storage archive / report delivery (Phase 2). backend: none|local|s3.
+      ARCHIVE_BACKEND: s3
+      ARCHIVE_S3_ENDPOINT: http://minio:9000
+      ARCHIVE_S3_BUCKET: ueba-archive
+      ARCHIVE_S3_ACCESS_KEY: ueba
+      ARCHIVE_S3_SECRET_KEY: ueba_dev_only
+      ARCHIVE_LOCAL_DIR: /archive
+    volumes:
+      - archive_data:/archive
+    ports:
+      - "8001:8000"
+
+  python-ingest:
+    build:
+      context: .
+      dockerfile: infra/docker/python-ingest/Dockerfile
+    <<: *python-common
+    ports:
+      - "8002:8000"
+
+  detection-worker:
+    build:
+      context: .
+      dockerfile: infra/docker/detection-worker/Dockerfile
+    <<: *python-common
+    # no exposed ports — background worker only
+
+  collector-syslog:
+    build:
+      context: .
+      dockerfile: infra/docker/collectors/Dockerfile
+    command: ["python", "-m", "collectors.syslog"]
+    <<: *python-common
+    ports:
+      - "5514:5514/udp"
+      - "5514:5514/tcp"
+
+  collector-snmp:
+    build:
+      context: .
+      dockerfile: infra/docker/collectors/Dockerfile
+    command: ["python", "-m", "collectors.snmp"]
+    <<: *python-common
+    ports:
+      - "1620:1620/udp"
+
+  collector-windows-wec:
+    build:
+      context: .
+      dockerfile: infra/docker/collectors/Dockerfile
+    command: ["python", "-m", "collectors.windows_wec"]
+    <<: *python-common
+    profiles: ["wec"]   # opt-in: requires a real WEC-forwarding host to be useful
+
+  php-web:
+    build:
+      context: .
+      dockerfile: infra/docker/php-web/Dockerfile
+    environment:
+      PYTHON_API_URL: http://python-api:8000
+      PYTHON_INGEST_URL: http://python-ingest:8000
+      INTERNAL_API_TOKEN: dev-only-shared-secret
+      DB_HOST: postgres
+      DB_NAME: ueba
+      DB_USER: ueba
+      DB_PASSWORD: ueba_dev_only
+    depends_on:
+      - postgres
+      - python-api
+      - python-ingest
+    ports:
+      - "8080:80"
+
+volumes:
+  pg_data:
+  ch_data:
+  minio_data:
+  archive_data:
